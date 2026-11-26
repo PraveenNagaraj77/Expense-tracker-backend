@@ -24,16 +24,17 @@ public class IncomeService {
 
 
     public IncomeDTO addIncome(IncomeDTO dto) {
-        ProfileEntity profile = profileService.getCurrentProfile();
+    ProfileEntity profile = profileService.getCurrentProfile();
 
-        CategoryEntity category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found with id: " + dto.getCategoryId()));
+    CategoryEntity category = categoryRepository
+            .findByIdAndProfileId(dto.getCategoryId(), profile.getId())
+            .orElseThrow(() -> new RuntimeException("Category not found"));
 
-        IncomeEntity newIncome = toEntity(dto, profile, category);
-        IncomeEntity savedIncome = incomeRepository.save(newIncome);
+    IncomeEntity newIncome = toEntity(dto, profile, category);
+    IncomeEntity savedIncome = incomeRepository.save(newIncome);
 
-        return toDto(savedIncome);
-    }
+    return toDto(savedIncome);
+}
 
     // Retrieve all the INCOMES for the current month
     public List<IncomeDTO> getCurrentMonthIncomeForCurrentUser() {
@@ -88,6 +89,14 @@ public class IncomeService {
         BigDecimal total = incomeRepository.findTotalIncomeByProfileId(profileId);
         return total != null ? total : BigDecimal.ZERO;
     }
+
+    public List<IncomeDTO> getLatest5IncomesByProfileId(Long profileId) {
+    List<IncomeEntity> list =
+            incomeRepository.findTop5ByProfileIdOrderByDateDesc(profileId);
+
+    return list.stream().map(this::toDto).toList();
+}
+
 
    
     // ✅ Helper method: Convert DTO to Entity

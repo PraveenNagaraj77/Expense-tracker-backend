@@ -43,6 +43,11 @@ public interface ExpenseRepository extends JpaRepository<ExpenseEntity, Long> {
 
     List<ExpenseEntity>  findByProfileIdAndDate(Long profileId,LocalDate date);
 
+    @Query("SELECT SUM(e.amount) FROM ExpenseEntity e WHERE e.profile.id = :profileId AND e.date = :date")
+BigDecimal findTotalExpenseByProfileIdAndDate(
+        @Param("profileId") Long profileId,
+        @Param("date") LocalDate date
+);
 
 
 

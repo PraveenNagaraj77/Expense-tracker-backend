@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-
 import org.springframework.stereotype.Service;
 
 import com.praveen.expensetracker.dto.ExpenseDTO;
@@ -27,8 +26,9 @@ public class ExpenseService {
     public ExpenseDTO addExpense(ExpenseDTO dto) {
         ProfileEntity profile = profileService.getCurrentProfile();
 
-        CategoryEntity category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found with id: " + dto.getCategoryId()));
+        CategoryEntity category = categoryRepository
+                .findByIdAndProfileId(dto.getCategoryId(), profile.getId())
+                .orElseThrow(() -> new RuntimeException("Category not found"));
 
         ExpenseEntity newExpense = toEntity(dto, profile, category);
         ExpenseEntity savedExpense = expenseRepository.save(newExpense);
@@ -66,50 +66,40 @@ public class ExpenseService {
         expenseRepository.delete(entity);
     }
 
-
-    //Get latest 5 expenses for current User
-    public List<ExpenseDTO> getLatest5ExpensesForCurrentUser(){
+    // Get latest 5 expenses for current User
+    public List<ExpenseDTO> getLatest5ExpensesForCurrentUser() {
         ProfileEntity profile = profileService.getCurrentProfile();
-        List<ExpenseEntity> list =  expenseRepository.findTop5ByProfileIdOrderByDateDesc(profile.getId());
+        List<ExpenseEntity> list = expenseRepository.findTop5ByProfileIdOrderByDateDesc(profile.getId());
         return list.stream().map(this::toDto).toList();
-        
+
     }
 
-    //Get total expenses for current User
-    public BigDecimal getTotalExpenseForCurrentUser(){
+    // Get total expenses for current User
+    public BigDecimal getTotalExpenseForCurrentUser() {
         ProfileEntity profile = profileService.getCurrentProfile();
-        BigDecimal total =  expenseRepository.findTotalExpenseByProfileId(profile.getId());
+        BigDecimal total = expenseRepository.findTotalExpenseByProfileId(profile.getId());
         return total != null ? total : BigDecimal.ZERO;
     }
 
-    //Filter Expsenses
-    public List<ExpenseDTO> filterExpenses(LocalDate startDate,LocalDate endDate,String keyword,org.springframework.data.domain.Sort sort){
+    // Filter Expsenses
+    public List<ExpenseDTO> filterExpenses(LocalDate startDate, LocalDate endDate, String keyword,
+            org.springframework.data.domain.Sort sort) {
         ProfileEntity profile = profileService.getCurrentProfile();
-        List<ExpenseEntity> list =  expenseRepository.findByProfileIdAndDateBetweenAndNameContainingIgnoreCase(profile.getId(), startDate, endDate, keyword, sort);
+        List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDateBetweenAndNameContainingIgnoreCase(
+                profile.getId(), startDate, endDate, keyword, sort);
         return list.stream().map(this::toDto).toList();
     }
 
-    //Notifications
-    public List<ExpenseDTO> getExpensesForUserOnDate(Long profileId, LocalDate date){
-        List<ExpenseEntity> list =  expenseRepository.findByProfileIdAndDate(profileId, date);
+    // Notifications
+    public List<ExpenseDTO> getExpensesForUserOnDate(Long profileId, LocalDate date) {
+        List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDate(profileId, date);
         return list.stream().map(this::toDto).toList();
     }
 
-
-    public BigDecimal getExpensesTotalForUserOnDate(Long profileId, LocalDate date) {
-    List<ExpenseDTO> expenses = getExpensesForUserOnDate(profileId, date);
-    return expenses.stream()
-            .map(ExpenseDTO::getAmount)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+public BigDecimal getExpensesTotalForUserOnDate(Long profileId, LocalDate date) {
+    BigDecimal total = expenseRepository.findTotalExpenseByProfileIdAndDate(profileId, date);
+    return total != null ? total : BigDecimal.ZERO;
 }
-
-
-
-
-
-
-
-
 
     // helper methods
 
@@ -137,5 +127,17 @@ public class ExpenseService {
                 .updatedAt(entity.getUpdatedAt())
                 .build();
     }
+
+    public List<ExpenseDTO> getLatest5ExpensesByProfileId(Long profileId) {
+    List<ExpenseEntity> list =
+            expenseRepository.findTop5ByProfileIdOrderByDateDesc(profileId);
+
+    return list.stream().map(this::toDto).toList();
+}
+
+public BigDecimal getTotalExpenseByProfileId(Long profileId) {
+    BigDecimal total = expenseRepository.findTotalExpenseByProfileId(profileId);
+    return total != null ? total : BigDecimal.ZERO;
+}
 
 }

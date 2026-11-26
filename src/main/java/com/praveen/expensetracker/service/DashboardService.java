@@ -1,3 +1,4 @@
+
 package com.praveen.expensetracker.service;
 
 import java.math.BigDecimal;
@@ -24,54 +25,66 @@ public class DashboardService {
 
     public Map<String, Object> getDashboardData() {
         ProfileEntity profile = profileService.getCurrentProfile();
+        Long profileId = profile.getId();
+
         Map<String, Object> returnValue = new LinkedHashMap<>();
 
-        // Fetch data
-        List<IncomeDTO> latestIncomes = incomeService.getLatest5IncomesForCurrentUser();
-        List<ExpenseDTO> latestExpenses = expenseService.getLatest5ExpensesForCurrentUser();
-        BigDecimal totalIncome = incomeService.getTotalIncomeForCurrentUser();
-        BigDecimal totalExpense = expenseService.getTotalExpenseForCurrentUser();
+        // Fetch dashboard data using the existing profile ID
+        List<IncomeDTO> latestIncomes =
+                incomeService.getLatest5IncomesByProfileId(profileId);
 
-        // Fallback to 0 if null
+        List<ExpenseDTO> latestExpenses =
+                expenseService.getLatest5ExpensesByProfileId(profileId);
+
+        BigDecimal totalIncome =
+                incomeService.getTotalIncomeByProfileId(profileId);
+
+        BigDecimal totalExpense =
+                expenseService.getTotalExpenseByProfileId(profileId);
+
+        // Calculate balance
         BigDecimal safeIncome = totalIncome != null ? totalIncome : BigDecimal.ZERO;
         BigDecimal safeExpense = totalExpense != null ? totalExpense : BigDecimal.ZERO;
         BigDecimal totalBalance = safeIncome.subtract(safeExpense);
 
-        // Map IncomeDTO to RecentTransactionDTO
-        Stream<RecentTransactionDTO> incomeStream = latestIncomes.stream().map(income -> RecentTransactionDTO.builder()
-                .id(income.getId())
-                .profileId(profile.getId())
-                .icon(income.getIcon())
-                .name(income.getName())
-                .amount(income.getAmount())
-                .date(income.getDate())
-                .createdAt(income.getCreatedAt())
-                .updatedAt(income.getUpdatedAt())
-                .type("income")
-                .build());
+        // Map income transactions
+        Stream<RecentTransactionDTO> incomeStream = latestIncomes.stream()
+                .map(income -> RecentTransactionDTO.builder()
+                        .id(income.getId())
+                        .profileId(profileId)
+                        .icon(income.getIcon())
+                        .name(income.getName())
+                        .amount(income.getAmount())
+                        .date(income.getDate())
+                        .createdAt(income.getCreatedAt())
+                        .updatedAt(income.getUpdatedAt())
+                        .type("income")
+                        .build());
 
-        // Map ExpenseDTO to RecentTransactionDTO
-        Stream<RecentTransactionDTO> expenseStream = latestExpenses.stream().map(expense -> RecentTransactionDTO.builder()
-                .id(expense.getId())
-                .profileId(profile.getId())
-                .icon(expense.getIcon())
-                .name(expense.getName())
-                .amount(expense.getAmount())
-                .date(expense.getDate())
-                .createdAt(expense.getCreatedAt())
-                .updatedAt(expense.getUpdatedAt())
-                .type("expense")
-                .build());
+        // Map expense transactions
+        Stream<RecentTransactionDTO> expenseStream = latestExpenses.stream()
+                .map(expense -> RecentTransactionDTO.builder()
+                        .id(expense.getId())
+                        .profileId(profileId)
+                        .icon(expense.getIcon())
+                        .name(expense.getName())
+                        .amount(expense.getAmount())
+                        .date(expense.getDate())
+                        .createdAt(expense.getCreatedAt())
+                        .updatedAt(expense.getUpdatedAt())
+                        .type("expense")
+                        .build());
 
-        // Merge, sort, and collect
-        List<RecentTransactionDTO> recentTransactions = Stream.concat(incomeStream, expenseStream)
-                .sorted(Comparator.comparing(RecentTransactionDTO::getDate).reversed())
-                .collect(Collectors.toList());
+        // Merge and sort transactions
+        List<RecentTransactionDTO> recentTransactions =
+                Stream.concat(incomeStream, expenseStream)
+                        .sorted(Comparator.comparing(RecentTransactionDTO::getDate).reversed())
+                        .collect(Collectors.toList());
 
-        // Final output
+        // Dashboard response
         returnValue.put("totalIncome", safeIncome);
         returnValue.put("totalExpense", safeExpense);
-        returnValue.put("totalBalance", totalBalance); // ✅ Added
+        returnValue.put("totalBalance", totalBalance);
         returnValue.put("recent5Incomes", latestIncomes);
         returnValue.put("recent5Expenses", latestExpenses);
         returnValue.put("recentTransactions", recentTransactions);
